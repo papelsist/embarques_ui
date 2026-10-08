@@ -1,4 +1,4 @@
-import React, { useContext, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
 import {
     Box,
     Typography,
@@ -24,6 +24,7 @@ import PersonSearchIcon from '@mui/icons-material/PersonSearch';
 import TroubleshootIcon from '@mui/icons-material/Troubleshoot';
 import ChecklistRtlIcon from '@mui/icons-material/ChecklistRtl';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import CloseIcon from '@mui/icons-material/Close';
 import axios from 'axios';
@@ -111,6 +112,8 @@ const BuscadorEnviosClienteGeolocalizacionPanel = ({
     onEnvioSeleccionadoMapa,
     onAsignacionParcial,
     onAsignacionTotal,
+    onCancelarEnvio,
+    envioCanceladoId,
 }) => {
     const { sucursal, auth } = useContext(ContextEmbarques);
     const [cliente, setCliente] = useState(null);
@@ -129,6 +132,13 @@ const BuscadorEnviosClienteGeolocalizacionPanel = ({
     );
 
     const haySeleccion = envioSeleccionadoId != null;
+
+    useEffect(() => {
+        if (!envioCanceladoId) return;
+        setEnvios((prev) => prev.filter((item) => item.id !== envioCanceladoId));
+        setEnvioSeleccionadoId((prev) => (prev === envioCanceladoId ? null : prev));
+        setEnvioDetalleId((prev) => (prev === envioCanceladoId ? null : prev));
+    }, [envioCanceladoId]);
 
     const buscarClientes = useMemo(
         () =>
@@ -208,6 +218,13 @@ const BuscadorEnviosClienteGeolocalizacionPanel = ({
     const handleAsignacionTotal = () => {
         if (!haySeleccion) return;
         onAsignacionTotal?.({ [envioSeleccionadoId]: true });
+    };
+
+    const handleCancelarEnvio = () => {
+        if (!haySeleccion) return;
+        const envio = envios.find((item) => item.id === envioSeleccionadoId);
+        if (!envio) return;
+        onCancelarEnvio?.(envio);
     };
 
     const mostrarDetalle = Boolean(envioDetalle);
@@ -410,20 +427,38 @@ const BuscadorEnviosClienteGeolocalizacionPanel = ({
             </Box>
 
             <Divider sx={{ flexShrink: 0 }} />
-            <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1, flexShrink: 0 }}>
-                <Tooltip title="Asignación parcial">
-                    <span>
-                        <Button
-                            variant="outlined"
-                            size="small"
-                            startIcon={<ChecklistRtlIcon />}
-                            onClick={handleAsignacionParcial}
-                            disabled={!haySeleccion}
-                        >
-                            Parcial
-                        </Button>
-                    </span>
-                </Tooltip>
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start', gap: 1, flexShrink: 0 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+                    <Tooltip title="Asignación parcial">
+                        <span>
+                            <Button
+                                variant="outlined"
+                                size="small"
+                                startIcon={<ChecklistRtlIcon />}
+                                onClick={handleAsignacionParcial}
+                                disabled={!haySeleccion}
+                                fullWidth
+                            >
+                                Parcial
+                            </Button>
+                        </span>
+                    </Tooltip>
+                    <Tooltip title="Cancelar envío">
+                        <span>
+                            <Button
+                                variant="outlined"
+                                color="error"
+                                size="small"
+                                startIcon={<CancelOutlinedIcon />}
+                                onClick={handleCancelarEnvio}
+                                disabled={!haySeleccion}
+                                fullWidth
+                            >
+                                Cancelar
+                            </Button>
+                        </span>
+                    </Tooltip>
+                </Box>
                 <Tooltip title="Asignación total">
                     <span>
                         <Button

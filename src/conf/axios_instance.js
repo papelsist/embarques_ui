@@ -26,6 +26,10 @@ const axiosInstance = axios.create({
       url2: "http://10.10.1.85:8000/",
     }
 
+    export const apiUrlReportes = {
+      url: "http://localhost:8000/api/",
+      url2: "http://10.10.1.85:8000/",
+    }
   
 /*   export const apiUrl = {
     url: "http://198.199.69.63:7000/api/",

@@ -39,7 +39,7 @@ import './EmbarquesLayout.css'
 
 const drawerWidth = 270;
 const navItems = [
-    {label:"Tablero",path:"/embarques", icon:<LeaderboardIcon /> },
+    /* {label:"Tablero",path:"/embarques", icon:<LeaderboardIcon /> }, */
     {label:"EnviosPendientes",path:"/embarques/envios_pendientes",icon:<PendingActionsIcon /> },
     {label:"EnviosParciales",path:"/embarques/envios_parciales",icon:<HorizontalSplitIcon /> },
     {label:"InstrucciónEntregaParcial",path:"/embarques/instruccion_entrega_parcial",icon:<TocIcon /> },
@@ -50,7 +50,8 @@ const navItems = [
     {label:"Incidencias",path:"/embarques/incidencias",icon:<BusAlertIcon /> },
     {label:"Emb.Pasan",path:"/embarques/pasan",icon:<AssignmentIndIcon /> },
     {label:"CapturasEntregas",path:"/embarques/capturas_entregas",icon:<PhotoCameraIcon /> },
-    {label:"Localización envios",path:"/embarques/geolocalizacion_envios",icon:<GpsFixedIcon /> },
+    {label:"Envíos",path:"/embarques/geolocalizacion_envios",icon:<GpsFixedIcon /> },
+    {label:"Administración",path:"/embarques/administracion",icon:<LeaderboardIcon /> },
   ]
 
 

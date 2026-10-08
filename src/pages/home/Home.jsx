@@ -75,7 +75,7 @@ const Home = () => {
                         </Typography>
                     </CardContent>
                     <CardActions>
-                        <Button size="large" onClick={()=>{ navigate("../../embarques")}}>Ir</Button>
+                        <Button size="large" onClick={()=>{ navigate("../../embarques/geolocalizacion_envios")}}>Ir</Button>
                     </CardActions>
                 </Card>
                 </div>

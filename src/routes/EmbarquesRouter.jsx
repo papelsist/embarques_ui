@@ -16,6 +16,7 @@ import Pasan from "../pages/embarques/pasan/Pasan";
 import InstrucionEntregaParcial from "../pages/embarques/instruccion_entrega_parcial/InstrucionEntregaParcial";
 import CapturasEntregas from "../pages/embarques/captura_entregas/CapturasEntregas";
 import GeolocalizacionEnvios from "../pages/geolocalizacion_envios/GeolocalizacionEnvios";
+import Administracion from "../pages/administracion/Administracion";
 
 
 const EmbarquesRouter =  {
@@ -85,6 +86,10 @@ const EmbarquesRouter =  {
         {
           path:"geolocalizacion_envios",
           element:<GeolocalizacionEnvios />
+        },
+        {
+          path:"administracion",
+          element:<Administracion />
         }
       ]
      }

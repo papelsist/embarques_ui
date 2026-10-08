@@ -1,7 +1,7 @@
 import React, { useContext, useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import GeolocalizacionEnviosMap from './GeolocalizacionEnviosMap';
-import { Box, Typography, List, ListItem, ListItemText, Paper, Divider, CircularProgress, Dialog, IconButton, Tooltip, TextField, Checkbox, InputAdornment, Grid, Button, FormControl, InputLabel, Select, MenuItem, Chip, Badge } from '@mui/material';
+import { Box, Typography, List, ListItem, ListItemText, Paper, Divider, CircularProgress, Dialog, IconButton, Tooltip, TextField, Checkbox, InputAdornment, Grid, Button, FormControl, InputLabel, Select, MenuItem, Chip, Badge, Menu } from '@mui/material';
 import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import FullscreenIcon from '@mui/icons-material/Fullscreen';
@@ -25,10 +25,12 @@ import PersonSearchIcon from '@mui/icons-material/PersonSearch';
 import AssignmentIcon from '@mui/icons-material/Assignment';
 import CallSplitIcon from '@mui/icons-material/CallSplit';
 import UndoIcon from '@mui/icons-material/Undo';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
+import AssessmentIcon from '@mui/icons-material/Assessment';
 import Swal from 'sweetalert2';
 import { ContextEmbarques } from '../../context/ContextEmbarques';
 import { objectIsEmpty } from '../../utils/embarqueUtils';
-import { apiUrl } from '../../conf/axios_instance';
+import { apiUrl, apiUrlReportes } from '../../conf/axios_instance';
 import axios from 'axios';
 import AsignacionParcialForm from '../embarques/envios_parciales/components/AsignacionParcialForm';
 import PeriodoLabel from '../../components/periodo_date_picker/PeriodoLabel';
@@ -41,6 +43,7 @@ import EmbarqueTransitoDetalleLateral from './EmbarqueTransitoDetalleLateral';
 import TransportesEnviosPendientes from '../embarques/envios_pendientes/components/TransportesEnviosPendientes';
 import BuscadorEnvioGeolocalizacionPanel from './BuscadorEnvioGeolocalizacionPanel';
 import BuscadorEnviosClienteGeolocalizacionPanel from './BuscadorEnviosClienteGeolocalizacionPanel';
+import CancelarEnvioDialog from './CancelarEnvioDialog';
 import MantenimientoEntrega from '../../components/mantenimiento_entrega/MantenimientoEntrega';
 import SeguimientoEnvio from '../embarques/components/SeguimientoEnvio';
 import { changeDateFormat, formatDate } from '../../utils/dateUtils';
@@ -54,6 +57,11 @@ const PANEL_ENVIOS_HIJOS_REASIGNADOS = 2;
 const PANEL_IZQUIERDO_TOTAL = 3;
 const PANEL_DERECHO_TOTAL = 3;
 const PANEL_GAP = 1;
+
+const REPORTES_GEO = [
+    { key: 'envios_cancelados', label: 'Envíos cancelados', path: 'reportes/envios_cancelados/' },
+    { key: 'modificacion_envios', label: 'Modificación envíos', path: 'reportes/modificacion_envios/' },
+];
 
 const PANEL_TRANSITION_MS = 620;
 const PANEL_TRANSITION_EASING = 'cubic-bezier(0.33, 0.72, 0.42, 1)';
@@ -265,6 +273,12 @@ const GeolocalizacionEnvios = () => {
     const [openDialogSeguimientoEnvio, setOpenDialogSeguimientoEnvio] = useState(false);
     const [buscadorAsignacionSeleccion, setBuscadorAsignacionSeleccion] = useState({});
     const [geocodificandoEnvioId, setGeocodificandoEnvioId] = useState(null);
+    const [envioCancelar, setEnvioCancelar] = useState(null);
+    const [envioCanceladoId, setEnvioCanceladoId] = useState(null);
+    const [menuReportesAnchor, setMenuReportesAnchor] = useState(null);
+    const [reporteSeleccionado, setReporteSeleccionado] = useState(null);
+    const [fechaInicioReporte, setFechaInicioReporte] = useState('');
+    const [fechaFinReporte, setFechaFinReporte] = useState('');
 
     const dialogZIndexSx = {
         zIndex: isFullscreen ? 13000 : 1300,
@@ -1165,6 +1179,46 @@ const GeolocalizacionEnvios = () => {
         setOpenDialogAsignacionTotal(true);
     };
 
+    const handleSolicitarCancelacion = (envio) => {
+        if (!envio?.id) return;
+        setEnvioCancelar(envio);
+    };
+
+    const handleEnvioCancelado = (envioId) => {
+        setEnvioCancelar(null);
+        setEnvioCanceladoId(envioId);
+        setEnvioSeleccionado((prev) => (prev?.id === envioId ? null : prev));
+        setEnviosSeleccionados((prev) => {
+            if (!prev?.[envioId]) return prev;
+            const next = { ...prev };
+            delete next[envioId];
+            return next;
+        });
+        handleRefresh();
+    };
+
+    const handleElegirReporte = (reporte) => {
+        setMenuReportesAnchor(null);
+        setReporteSeleccionado(reporte);
+        setFechaInicioReporte(periodo?.fecha_inicial || '');
+        setFechaFinReporte(periodo?.fecha_final || '');
+    };
+
+    const handleCerrarReporte = () => {
+        setReporteSeleccionado(null);
+    };
+
+    const handleGenerarReporte = () => {
+        if (!reporteSeleccionado || !fechaInicioReporte || !fechaFinReporte || !sucursal?.nombre) return;
+        const params = new URLSearchParams({
+            sucursal_nombre: sucursal.nombre,
+            fecha_inicio: fechaInicioReporte,
+            fecha_fin: fechaFinReporte,
+        });
+        window.open(`${apiUrlReportes.url}${reporteSeleccionado.path}?${params.toString()}`);
+        setReporteSeleccionado(null);
+    };
+
     const handleCerrarDialogAsignacion = () => {
         setOpenDialogAsignacion(false);
         setEnvioParaAsignar(null);
@@ -1470,6 +1524,7 @@ const GeolocalizacionEnvios = () => {
         permitirSeleccionMapa = true,
         mostrarOrigen = false,
         variante = 'default',
+        permitirCancelar = false,
     }) => (
         <List sx={{ p: 0 }}>
             {lista.map((envio, index) => {
@@ -1713,6 +1768,20 @@ const GeolocalizacionEnvios = () => {
                                     </IconButton>
                                     </Tooltip>
                                 )}
+                                {permitirCancelar && (
+                                    <Tooltip title="Cancelar envío">
+                                        <IconButton
+                                            size="medium"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleSolicitarCancelacion(envio);
+                                            }}
+                                            sx={{ ...panelIconButtonSx, color: 'error.main', '&:hover': { backgroundColor: 'action.hover' } }}
+                                        >
+                                            <CancelOutlinedIcon fontSize={panelIconFontSize} />
+                                        </IconButton>
+                                    </Tooltip>
+                                )}
                             </Box>
                         </ListItem>
                         {index < lista.length - 1 && <Divider />}
@@ -1921,6 +1990,7 @@ const GeolocalizacionEnvios = () => {
                                             onToggleSeleccionado: handleToggleEnvioSeleccionado,
                                             permitirSeleccionMapa: true,
                                             mostrarOrigen: false,
+                                            permitirCancelar: true,
                                         })
                                     )}
                                 </Box>
@@ -2225,6 +2295,40 @@ const GeolocalizacionEnvios = () => {
                                     </Typography>
                                 </Box>
                             </Tooltip>
+                            <Tooltip title="Reportes">
+                                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.25 }}>
+                                    <IconButton
+                                        size="medium"
+                                        color="warning"
+                                        sx={panelIconButtonSx}
+                                        onClick={(event) => setMenuReportesAnchor(event.currentTarget)}
+                                        aria-label="Reportes"
+                                        aria-controls={menuReportesAnchor ? 'menu-reportes-geo' : undefined}
+                                        aria-haspopup="true"
+                                        aria-expanded={menuReportesAnchor ? 'true' : undefined}
+                                    >
+                                        <AssessmentIcon fontSize={panelIconFontSize} />
+                                    </IconButton>
+                                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.7rem' }}>
+                                        Reportes
+                                    </Typography>
+                                </Box>
+                            </Tooltip>
+                            <Menu
+                                id="menu-reportes-geo"
+                                anchorEl={menuReportesAnchor}
+                                open={Boolean(menuReportesAnchor)}
+                                onClose={() => setMenuReportesAnchor(null)}
+                                disablePortal={false}
+                                container={isFullscreen ? document.body : undefined}
+                                sx={{ zIndex: overlayZIndex }}
+                            >
+                                {REPORTES_GEO.map((reporte) => (
+                                    <MenuItem key={reporte.key} onClick={() => handleElegirReporte(reporte)}>
+                                        {reporte.label}
+                                    </MenuItem>
+                                ))}
+                            </Menu>
                             <Tooltip title="Envíos pendientes por cliente">
                                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.25 }}>
                                     <IconButton
@@ -2948,6 +3052,8 @@ const GeolocalizacionEnvios = () => {
                 onEnvioSeleccionadoMapa={handleBuscadorEnvioSeleccionadoMapa}
                 onAsignacionParcial={handleBuscadorAsignacionParcial}
                 onAsignacionTotal={handleBuscadorAsignacionTotal}
+                onCancelarEnvio={handleSolicitarCancelacion}
+                envioCanceladoId={envioCanceladoId}
             />
         </Dialog>
         <Dialog
@@ -2972,6 +3078,8 @@ const GeolocalizacionEnvios = () => {
                 onEnvioSeleccionadoMapa={handleBuscadorEnvioSeleccionadoMapa}
                 onAsignacionParcial={handleBuscadorAsignacionParcial}
                 onAsignacionTotal={handleBuscadorAsignacionTotal}
+                onCancelarEnvio={handleSolicitarCancelacion}
+                envioCanceladoId={envioCanceladoId}
             />
         </Dialog>
         <Dialog
@@ -3021,6 +3129,67 @@ const GeolocalizacionEnvios = () => {
                 overlayZIndex={overlayZIndex}
             />
         </Dialog>
+        <Dialog
+            open={Boolean(reporteSeleccionado)}
+            onClose={handleCerrarReporte}
+            disablePortal={false}
+            container={isFullscreen ? document.body : undefined}
+            maxWidth={false}
+            PaperProps={{
+                sx: {
+                    width: 420,
+                    maxWidth: '95vw',
+                    m: 2,
+                    overflow: 'hidden',
+                },
+            }}
+            sx={dialogZIndexSx}
+        >
+            <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <AssessmentIcon color="warning" fontSize="small" />
+                    <Typography variant="subtitle1" fontWeight="bold">
+                        {reporteSeleccionado?.label}
+                    </Typography>
+                </Box>
+                <Divider />
+                <TextField
+                    label="Fecha inicial"
+                    type="date"
+                    size="small"
+                    value={fechaInicioReporte}
+                    onChange={(event) => setFechaInicioReporte(event.target.value)}
+                    InputLabelProps={{ shrink: true }}
+                    fullWidth
+                />
+                <TextField
+                    label="Fecha final"
+                    type="date"
+                    size="small"
+                    value={fechaFinReporte}
+                    onChange={(event) => setFechaFinReporte(event.target.value)}
+                    InputLabelProps={{ shrink: true }}
+                    fullWidth
+                />
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+                    <Button onClick={handleCerrarReporte}>Cerrar</Button>
+                    <Button
+                        variant="contained"
+                        onClick={handleGenerarReporte}
+                        disabled={!fechaInicioReporte || !fechaFinReporte || !sucursal?.nombre}
+                    >
+                        Generar
+                    </Button>
+                </Box>
+            </Box>
+        </Dialog>
+        <CancelarEnvioDialog
+            open={Boolean(envioCancelar)}
+            envio={envioCancelar}
+            onClose={() => setEnvioCancelar(null)}
+            onCancelado={handleEnvioCancelado}
+            zIndex={overlayZIndex + 2}
+        />
     </>
     );
 }

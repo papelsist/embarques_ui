@@ -10,6 +10,7 @@ import {
     Grid,
     Button,
     Tooltip,
+    Checkbox,
     CircularProgress,
     Backdrop,
     Paper,
@@ -46,6 +47,7 @@ const mapDetallesAsignacion = (detalles = []) => detalles.map((detalle) => {
         saldo,
         enviar: 0,
         pendiente: saldo,
+        directo: false,
     };
 });
 
@@ -126,6 +128,14 @@ const AsignacionParcialForm = ({
         setEmbarque(event.target.value);
     };
 
+    const handleToggleDirecto = (id, checked) => {
+        setDetalles((prev) => prev.map((detalle) => (
+            detalle.id === id && esPartidaAsignable(detalle)
+                ? { ...detalle, directo: checked }
+                : detalle
+        )));
+    };
+
     const handleCopiarSaldoAEnviar = () => {
         const detallesTemp = detalles.map((detalle) => {
             if (!esPartidaAsignable(detalle)) {
@@ -197,6 +207,65 @@ const AsignacionParcialForm = ({
         });
     };
 
+    const handleAsignacionDirecto = async () => {
+        const partidas = detalles
+            .filter((detalle) => detalle.directo && esPartidaAsignable(detalle))
+            .map((detalle) => ({
+                ...detalle,
+                enviar: Number(detalle.saldo),
+            }));
+
+        if (partidas.length === 0) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Partidas',
+                text: 'Marque las partidas de la asignación directa',
+                didOpen: configureSwalZIndex,
+            });
+            return;
+        }
+
+        const confirmacion = await Swal.fire({
+            title: 'Asignación directo',
+            text: 'Se asignará el saldo de las partidas marcadas a un embarque del operador directo, con salida, regreso, arribo y recepción.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Sí',
+            cancelButtonText: 'No',
+            didOpen: configureSwalZIndex,
+        });
+        if (!confirmacion.isConfirmed) return;
+
+        setLoading(true);
+        try {
+            const url = `${apiUrl.url}embarques/asignar_envio_directo`;
+            const resp = await axios.post(url, {
+                envio_id: envio.id,
+                detalles: partidas,
+            }, {
+                headers: { Authorization: `Bearer ${auth.access}` },
+            });
+            Swal.fire({
+                icon: 'success',
+                title: 'Asignación directa',
+                text: `Envío ${envio.documento} asignado al embarque ${resp.data?.documento || ''} de ${resp.data?.operador || 'OPERADOR DIRECTO'}`,
+                didOpen: configureSwalZIndex,
+            }).then(() => {
+                onCloseDialog();
+                getData();
+            });
+        } catch (error) {
+            Swal.fire({
+                icon: 'error',
+                title: 'No se pudo asignar',
+                text: error.response?.data?.message || 'No se pudo registrar la asignación directa',
+                didOpen: configureSwalZIndex,
+            });
+        } finally {
+            setLoading(false);
+        }
+    };
+
     useEffect(() => {
         let cancelled = false;
         const load = async () => {
@@ -224,8 +293,24 @@ const AsignacionParcialForm = ({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    const hayPartidasDirecto = detalles.some((detalle) => detalle.directo && esPartidaAsignable(detalle));
+
     const columns = useMemo(
         () => [
+            ...(isGeo ? [{
+                id: 'directo',
+                header: 'Directo',
+                size: 70,
+                enableEditing: () => false,
+                Cell: ({ row }) => (
+                    <Checkbox
+                        size="small"
+                        checked={Boolean(row.original.directo)}
+                        disabled={!esPartidaAsignable(row.original) || loadingForm}
+                        onChange={(event) => handleToggleDirecto(row.original.id, event.target.checked)}
+                    />
+                ),
+            }] : []),
             {
                 accessorKey: 'clave',
                 header: 'Clave',
@@ -274,7 +359,7 @@ const AsignacionParcialForm = ({
                 enableEditing: () => false,
             },
         ],
-        []
+        [isGeo, loadingForm]
     );
 
     const selectMenuProps = {
@@ -288,7 +373,22 @@ const AsignacionParcialForm = ({
 
     const tableSection = (
         <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1, flexShrink: 0 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mb: 1, flexShrink: 0 }}>
+                {isGeo && (
+                    <Tooltip title="Asignar el saldo de las partidas marcadas al operador directo">
+                        <span>
+                            <Button
+                                variant="outlined"
+                                color="secondary"
+                                size="small"
+                                onClick={handleAsignacionDirecto}
+                                disabled={loadingForm || loading || !hayPartidasDirecto}
+                            >
+                                Asignación directo
+                            </Button>
+                        </span>
+                    </Tooltip>
+                )}
                 <Tooltip title="Asignar el saldo completo a enviar para todas las partidas">
                     <span>
                         <Button
