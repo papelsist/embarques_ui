@@ -47,6 +47,7 @@ const EmbarquesProvider = ({children}) =>{
     const [sucursal, setSucursal] = useState(sucursalObj)
     const [auth,setAuth] = useState(authObj)
     const [loading, setLoading] = useState(false);
+    const [mapaZoom, setMapaZoom] = useState(14);
 
     const contextIni = {
         sucursal,
@@ -58,7 +59,9 @@ const EmbarquesProvider = ({children}) =>{
         setPeriodo: (per)=> setPeriodo(per) ,
         auth,
         setAuth: (a)=> setAuth(a),
-        setSucursal: (s)=> setSucursal(s)
+        setSucursal: (s)=> setSucursal(s),
+        mapaZoom,
+        setMapaZoom,
     }
 
     return (

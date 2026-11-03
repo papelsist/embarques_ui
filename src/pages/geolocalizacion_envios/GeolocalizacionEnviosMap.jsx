@@ -1,12 +1,9 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
-import L from 'leaflet';
 import { Box, Typography, Button, Fab, Tooltip } from '@mui/material';
 import HomeIcon from '@mui/icons-material/Home';
 import { ContextEmbarques } from '../../context/ContextEmbarques';
-import { apiUrl } from '../../conf/axios_instance';
-import axios from 'axios';
-import { LogoIcon, TruckIcon,OfficeIcon } from '../../components/map/iconos_mapa';
+import { LogoIcon, ClienteIcon, ClienteIconSeleccionado } from '../../components/map/iconos_mapa';
 
 // Usa Mapbox solo si hay token en VITE_MAPBOX_TOKEN (el token embebido del repo está inválido).
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN || '';
@@ -29,43 +26,56 @@ const MAP_TILE = MAPBOX_TOKEN
 
 // Componente para controlar el centro del mapa
 
-const ancho = 20;
-const alto = 30;
-
-const clienteIcono = L.divIcon({
-    className: 'custom-client-marker',
-    html: `
-      <svg width="${ancho}" height="${alto}" viewBox="0 0 36 46" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0px 4px 6px rgba(0,0,0,0.4));">
-        <!-- Cuerpo exterior del Pin -->
-        <path d="M18 0C8.05887 0 0 8.05887 0 18C0 31.5 18 46 18 46C18 46 36 31.5 36 18C36 8.05887 27.9411 0 18 0Z" 
-              fill="#FF0055" 
-              stroke="#FFFFFF" 
-              stroke-width="3" 
-              stroke-linejoin="round"/>
-        
-        <!-- Círculo interior blanco -->
-        <circle cx="18" cy="18" r="9" fill="#FFFFFF"/>
-        
-        <!-- Punto central de precisión -->
-        <circle cx="18" cy="18" r="4.5" fill="#111111"/>
-      </svg>
-    `,
-    iconSize: [ancho, alto],
-    iconAnchor: [ancho / 2, alto],      // La punta inferior apunta a la coordenada exacta
-    popupAnchor: [0, -alto]             // El popup se despliega arriba del pin
-  });
-
-
-
-const MapController = ({ center, zoom = 12 }) => {
+const MapController = ({ center }) => {
     const map = useMap();
+    const { mapaZoom } = useContext(ContextEmbarques);
+    const zoomRef = useRef(mapaZoom);
+    const prevCenterRef = useRef(null);
+
+    zoomRef.current = mapaZoom;
+
     useEffect(() => {
-        if (center && center.latitud && center.longitud) {
-            const latlng = { lat: center.latitud, lng: center.longitud };
-            map.setZoom(zoom);
-            map.flyTo(latlng, zoom);
+        if (!center?.latitud || !center?.longitud) return;
+
+        const prev = prevCenterRef.current;
+        if (
+            prev &&
+            prev.latitud === center.latitud &&
+            prev.longitud === center.longitud
+        ) {
+            return;
         }
-    }, [center, zoom, map]);
+
+        prevCenterRef.current = {
+            latitud: center.latitud,
+            longitud: center.longitud,
+        };
+
+        map.flyTo(
+            { lat: center.latitud, lng: center.longitud },
+            zoomRef.current
+        );
+    }, [center?.latitud, center?.longitud, map]);
+
+    return null;
+};
+
+// Sincroniza el zoom del mapa hacia el context solo cuando el usuario/mapa cambia el zoom
+const MapZoomSync = () => {
+    const map = useMap();
+    const { setMapaZoom } = useContext(ContextEmbarques);
+
+    useEffect(() => {
+        const onZoomEnd = () => {
+            setMapaZoom(map.getZoom());
+        };
+
+        map.on('zoomend', onZoomEnd);
+        return () => {
+            map.off('zoomend', onZoomEnd);
+        };
+    }, [map, setMapaZoom]);
+
     return null;
 };
 
@@ -133,11 +143,12 @@ const PopupContent = ({ envio, onAsignarEnvio }) => {
 // Componente para centrar el mapa en la sucursal
 const CentrarSucursalButton = ({ sucursal, onCentrar }) => {
     const map = useMap();
+    const { setMapaZoom } = useContext(ContextEmbarques);
     
     const handleCentrar = () => {
         if (sucursal && sucursal.direccion_latitud && sucursal.direccion_longitud) {
             const latlng = { lat: sucursal.direccion_latitud, lng: sucursal.direccion_longitud };
-            map.setZoom(12);
+            setMapaZoom(12);
             map.flyTo(latlng, 12);
             if (onCentrar) {
                 onCentrar();
@@ -178,7 +189,7 @@ const CentrarSucursalButton = ({ sucursal, onCentrar }) => {
 };
 
 const GeolocalizacionEnviosMap = ({sucursal, envios, envioSeleccionado, onCentrarSucursal, onAsignarEnvio, isFullscreen = false}) => {
-
+    const { mapaZoom } = useContext(ContextEmbarques);
 
     // Verificar que la sucursal tenga coordenadas
     const tieneCoordenadas = sucursal && 
@@ -209,7 +220,7 @@ const GeolocalizacionEnviosMap = ({sucursal, envios, envioSeleccionado, onCentra
             <Box sx={{ flex: 1, position: 'relative', width: '100%', height: '100%' }}>
                 <MapContainer
                     center={centroMapa}
-                    zoom={14}
+                    zoom={mapaZoom}
                     scrollWheelZoom={true}
                     style={{ height: '100%', width: '100%' }}
                 >
@@ -241,11 +252,13 @@ const GeolocalizacionEnviosMap = ({sucursal, envios, envioSeleccionado, onCentra
                     {/* Marcadores de los envíos */}
                     {envios.map((envio) => {
                         if (envio.instruccion.direccion_latitud && envio.instruccion.direccion_longitud) {
+                            const esSeleccionado = envioSeleccionado?.id != null && envio.id === envioSeleccionado.id;
                             return (
                                 <Marker
                                     key={envio.id || envio.factura}
                                     position={[envio.instruccion.direccion_latitud, envio.instruccion.direccion_longitud]}
-                                    icon={clienteIcono}
+                                    icon={esSeleccionado ? ClienteIconSeleccionado : ClienteIcon}
+                                    zIndexOffset={esSeleccionado ? 1000 : 0}
                                 >
                                     <Popup>
                                         <PopupContent envio={envio} onAsignarEnvio={onAsignarEnvio} />
@@ -256,7 +269,8 @@ const GeolocalizacionEnviosMap = ({sucursal, envios, envioSeleccionado, onCentra
                         return null;
                     })}
 
-                    <MapController center={centerObj} zoom={tieneEnvioSeleccionado ? 14 : 14} />
+                    <MapController center={centerObj} />
+                    <MapZoomSync />
                     <MapResizeHandler isFullscreen={isFullscreen} />
                     <CentrarSucursalButton sucursal={sucursal} onCentrar={onCentrarSucursal} />
                 </MapContainer>
