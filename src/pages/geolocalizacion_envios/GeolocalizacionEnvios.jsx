@@ -462,7 +462,13 @@ const GeolocalizacionEnvios = () => {
             const destinatario = (envio.destinatario || '').toLowerCase();
             const deDestinatario = (envio.de_destinatario || '').toLowerCase();
             const contacto = (envio.instruccion?.contacto || '').toLowerCase();
-            return destinatario.includes(q) || deDestinatario.includes(q) || contacto.includes(q);
+            const documento = String(envio.documento ?? '').toLowerCase();
+            return (
+                destinatario.includes(q) ||
+                deDestinatario.includes(q) ||
+                contacto.includes(q) ||
+                documento.includes(q)
+            );
         });
     };
 
@@ -1911,7 +1917,7 @@ const GeolocalizacionEnvios = () => {
                                     <TextField
                                         size="small"
                                         fullWidth
-                                        placeholder="Cliente"
+                                        placeholder="Cliente o documento"
                                         value={filtroEnvios}
                                         onChange={(e) => setFiltroEnvios(e.target.value)}
                                         sx={{ mt: 1.5 }}
@@ -2010,7 +2016,7 @@ const GeolocalizacionEnvios = () => {
                                     <TextField
                                         size="small"
                                         fullWidth
-                                        placeholder="Cliente"
+                                        placeholder="Cliente o documento"
                                         value={filtroEnviosReasignados}
                                         onChange={(e) => setFiltroEnviosReasignados(e.target.value)}
                                         sx={{ mt: 1.5 }}
@@ -2108,7 +2114,7 @@ const GeolocalizacionEnvios = () => {
                                     <TextField
                                         size="small"
                                         fullWidth
-                                        placeholder="Cliente"
+                                        placeholder="Cliente o documento"
                                         value={filtroEnviosHijosReasignados}
                                         onChange={(e) => setFiltroEnviosHijosReasignados(e.target.value)}
                                         sx={{ mt: 1.5 }}

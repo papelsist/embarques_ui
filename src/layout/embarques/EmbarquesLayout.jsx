@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { Outlet } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Drawer from '@mui/material/Drawer';
@@ -30,6 +30,7 @@ import MonitorHeartIcon from '@mui/icons-material/MonitorHeart';
 import SeguimientoEnvio from '../../pages/embarques/components/SeguimientoEnvio';
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
 import GpsFixedIcon from '@mui/icons-material/GpsFixed';
+import { ContextEmbarques } from '../../context/ContextEmbarques';
 
 
 
@@ -38,6 +39,7 @@ import './EmbarquesLayout.css'
 
 
 const drawerWidth = 270;
+const GRUPO_ADMINISTRACION = 18;
 const navItems = [
     /* {label:"Tablero",path:"/embarques", icon:<LeaderboardIcon /> }, */
     {label:"EnviosPendientes",path:"/embarques/envios_pendientes",icon:<PendingActionsIcon /> },
@@ -58,6 +60,11 @@ const navItems = [
 
 const EmbarquesLayout = () => {
     const location = useLocation()
+    const { auth } = useContext(ContextEmbarques)
+    const puedeVerAdministracion = auth?.grupos?.some((grupo) => grupo.id === GRUPO_ADMINISTRACION)
+    const itemsVisibles = navItems.filter(
+        (item) => item.path !== '/embarques/administracion' || puedeVerAdministracion
+    )
 
     const [openDialogEmbarque, setOpenDialogEmbarque] = React.useState(false);
     const [openDialogEntrega, setOpenDialogEntrega] = React.useState(false);
@@ -85,7 +92,7 @@ const EmbarquesLayout = () => {
           <Toolbar />
           <Box sx={{ overflow: 'auto' }}>
             <List>
-              {navItems.map((item) => (
+              {itemsVisibles.map((item) => (
                 <Link to={item.path} key={item.label}   className='link-modulos'> 
                     <ListItem  disablePadding selected={location.pathname === item.path} >
                       <ListItemButton>
@@ -133,8 +140,20 @@ const EmbarquesLayout = () => {
           </Box>
         </Box>
       </Box>
-      <Dialog open={openDialogEmbarque} onClose={()=>{setOpenDialogEmbarque(false)}}  >
-        <CreateEmbarqueForm setOpenDialog={setOpenDialogEmbarque}  getData={()=>{}} /> 
+      <Dialog
+        open={openDialogEmbarque}
+        onClose={() => { setOpenDialogEmbarque(false); }}
+        maxWidth={false}
+        PaperProps={{
+          sx: {
+            width: 420,
+            maxWidth: '95vw',
+            m: 2,
+            overflow: 'hidden',
+          },
+        }}
+      >
+        <CreateEmbarqueForm setOpenDialog={setOpenDialogEmbarque} getData={() => {}} />
       </Dialog>
 
       <Dialog open={openDialogEntrega} onClose={()=>{setOpenDialogEntrega(false)}}  >

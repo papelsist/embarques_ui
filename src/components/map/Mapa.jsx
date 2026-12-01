@@ -1,6 +1,6 @@
 import React from 'react';
 import { MapContainer, TileLayer, useMap, Marker, Popup } from 'react-leaflet'
-import { LogoIcon, ClienteIcon } from './iconos_mapa';
+import { LogoIcon, ClienteIcon, ArriboIcon, RecepcionIcon } from './iconos_mapa';
 
 import "./Mapa.css"
 
@@ -12,9 +12,12 @@ const MapController = ({center})=> {
   return null
 }
 
-const iconoPunto = (punto) => (
-  punto.tipo === "EMPRESA" ? LogoIcon : ClienteIcon
-);
+const iconoPunto = (punto) => {
+  if (punto.tipo === 'EMPRESA') return LogoIcon;
+  if (punto.tipo === 'ARRIBO') return ArriboIcon;
+  if (punto.tipo === 'RECEPCION') return RecepcionIcon;
+  return ClienteIcon;
+};
 
 const Mapa = ({puntos,center, scrollWheelZoom = true}) => {  
 

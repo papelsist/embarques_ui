@@ -49,5 +49,11 @@ const crearPinCliente = (color) =>
 /** Pin de entrega (mismo indicador que geolocalización de envíos) */
 export const ClienteIcon = crearPinCliente('#FF0055');
 
+/** Lugar donde se registró el arribo */
+export const ArriboIcon = crearPinCliente('#1565C0');
+
+/** Lugar donde se registró la recepción */
+export const RecepcionIcon = crearPinCliente('#2E7D32');
+
 /** Pin del envío seleccionado en geolocalización */
 export const ClienteIconSeleccionado = crearPinCliente('#7B2CBF');

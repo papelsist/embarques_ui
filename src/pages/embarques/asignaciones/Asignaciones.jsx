@@ -61,8 +61,20 @@ const Asignaciones = () => {
             >
                 <AddIcon  sx={{fontSize:35}} />
             </Fab>
-            <Dialog open={openDialog} onClose={()=>{setOpenDialog(false)}}  >
-              <CreateEmbarqueForm setOpenDialog={setOpenDialog}  getData={getData} /> 
+            <Dialog
+                open={openDialog}
+                onClose={() => { setOpenDialog(false); }}
+                maxWidth={false}
+                PaperProps={{
+                    sx: {
+                        width: 420,
+                        maxWidth: '95vw',
+                        m: 2,
+                        overflow: 'hidden',
+                    },
+                }}
+            >
+              <CreateEmbarqueForm setOpenDialog={setOpenDialog} getData={getData} />
             </Dialog>
         </div>
     );
