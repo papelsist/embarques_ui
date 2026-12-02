@@ -24,6 +24,7 @@ const TablaEmbarquesAdministracion = ({
     juntoRefrescar = null,
     mostrarFiltro = true,
     maxHeight = 'calc(100vh - 280px)',
+    llenarAlto = false,
     cargando = false,
     apariencia = 'simple',
     contador = null,
@@ -47,6 +48,24 @@ const TablaEmbarquesAdministracion = ({
                               borderColor: 'divider',
                               borderRadius: 2,
                               overflow: 'hidden',
+                              ...(llenarAlto && {
+                                  flex: 1,
+                                  height: '100%',
+                                  minHeight: 0,
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  '& .MuiToolbar-root': { flexShrink: 0 },
+                                  '& .MuiTableContainer-root': {
+                                      flex: '1 1 auto',
+                                      minHeight: 0,
+                                      overflow: 'auto',
+                                  },
+                                  '@container tablero-tabla (max-width: 1140px)': {
+                                      '& .MuiToolbar-root': { minHeight: 40, px: 1 },
+                                      '& .MuiTableCell-head': { fontSize: '0.7rem', py: 0.5, px: 1 },
+                                      '& .MuiTableCell-body': { fontSize: '0.75rem', py: 0.25, px: 1 },
+                                  },
+                              }),
                           },
                       }
                     : undefined
@@ -101,7 +120,7 @@ const TablaEmbarquesAdministracion = ({
                       }
                     : undefined
             }
-            muiTableContainerProps={{ sx: { maxHeight } }}
+            muiTableContainerProps={{ sx: llenarAlto ? { flex: '1 1 auto', minHeight: 0 } : { maxHeight } }}
             initialState={{
                 density: 'compact',
                 ...(tieneColumnasFijas ? { columnPinning: { left: columnasFijas } } : {}),
