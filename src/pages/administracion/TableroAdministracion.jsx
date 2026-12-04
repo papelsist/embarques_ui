@@ -442,6 +442,7 @@ const TableroAdministracion = () => {
     const [desglose, setDesglose] = useState(null);
     const [embarqueRuta, setEmbarqueRuta] = useState(null);
     const [imprimiendoId, setImprimiendoId] = useState(null);
+    const [imprimiendoOperadorId, setImprimiendoOperadorId] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
     const [tablaCompacta, setTablaCompacta] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1500);
@@ -468,6 +469,34 @@ const TableroAdministracion = () => {
             setError('No se pudo imprimir la asignación');
         } finally {
             setImprimiendoId(null);
+        }
+    };
+
+    const imprimirPeriodoChofer = async (fila) => {
+        if (!fila?.operador_id) return;
+        setImprimiendoOperadorId(fila.operador_id);
+        try {
+            const url = `${apiUrl.url}embarques/reporte_embarques_chofer_periodo/`;
+            const response = await axios.get(url, {
+                params: {
+                    operador_id: fila.operador_id,
+                    fecha_inicial: periodo.fecha_inicial,
+                    fecha_final: periodo.fecha_final,
+                },
+                headers: { Authorization: `Bearer ${auth.access}` },
+                responseType: 'blob',
+            });
+            const archivo = new Blob([response.data], { type: 'application/pdf' });
+            const urlArchivo = URL.createObjectURL(archivo);
+            window.open(urlArchivo);
+        } catch (err) {
+            if (err.response?.status === 401) {
+                navigate('/login', { replace: true });
+                return;
+            }
+            setError('No se pudo imprimir el reporte del chofer');
+        } finally {
+            setImprimiendoOperadorId(null);
         }
     };
 
@@ -506,7 +535,8 @@ const TableroAdministracion = () => {
         visibles.forEach((item) => {
             const nombre = item.operador_nombre || 'Sin operador';
             const actual = grupos.get(nombre) || {
-                id: `chofer-${nombre}`,
+                id: `chofer-${item.operador_id || nombre}`,
+                operador_id: item.operador_id ?? null,
                 operador_nombre: nombre,
                 sucursales: new Set(),
                 estados: new Set(),
@@ -528,6 +558,7 @@ const TableroAdministracion = () => {
                 const estadosGrupo = [...grupo.estados];
                 return {
                     id: grupo.id,
+                    operador_id: grupo.operador_id,
                     operador_nombre: grupo.operador_nombre,
                     documento: grupo.embarques,
                     sucursal_nombre: sucursalesGrupo.length === 1 ? sucursalesGrupo[0] : sucursalesGrupo.join(', '),
@@ -662,6 +693,31 @@ const TableroAdministracion = () => {
                 ...alinearDerecha,
             },
             {
+                id: 'imprimirPeriodo',
+                header: '',
+                size: 72,
+                enableSorting: false,
+                Cell: ({ row }) => (
+                    <Tooltip title="Imprimir embarques del periodo">
+                        <span>
+                            <IconButton
+                                size="small"
+                                color="secondary"
+                                aria-label="Imprimir embarques del periodo"
+                                disabled={!row.original.operador_id || imprimiendoOperadorId === row.original.operador_id}
+                                onClick={() => imprimirPeriodoChofer(row.original)}
+                            >
+                                {imprimiendoOperadorId === row.original.operador_id ? (
+                                    <CircularProgress size={16} />
+                                ) : (
+                                    <PrintIcon fontSize="small" />
+                                )}
+                            </IconButton>
+                        </span>
+                    </Tooltip>
+                ),
+            },
+            {
                 id: 'ruta',
                 header: '',
                 size: ancho.ruta,
@@ -700,10 +756,11 @@ const TableroAdministracion = () => {
             },
         ].filter((columna) => {
             const clave = columna.id || columna.accessorKey;
+            if (clave === 'imprimirPeriodo') return agruparPorChofer;
             return !agruparPorChofer || !['fecha', 'estado', 'tiempo', 'ruta'].includes(clave);
         });
         },
-        [agruparPorChofer, imprimiendoId, tablaCompacta]
+        [agruparPorChofer, imprimiendoId, imprimiendoOperadorId, periodo.fecha_inicial, periodo.fecha_final, tablaCompacta]
     );
 
     const getData = async () => {

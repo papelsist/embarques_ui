@@ -155,13 +155,14 @@ const BuscadorEnvioGeolocalizacionPanel = ({
                     documento,
                     origen,
                     sucursal: sucursal?.nombre,
+                    con_saldo: 1,
                 },
             });
             const lista = response.data?.envios || [];
             if (response.data?.message === 'OK' && lista.length > 0) {
                 setEnvios(lista);
             } else {
-                setMessage('No se encontró el envío pendiente');
+                setMessage('No se encontró el envío con saldo');
             }
         } catch (error) {
             console.error('Error al buscar envío:', error);

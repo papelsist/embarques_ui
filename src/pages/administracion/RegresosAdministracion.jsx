@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { Alert, Box, CircularProgress, IconButton, TextField, Tooltip } from '@mui/material';
+import PrintIcon from '@mui/icons-material/Print';
 import RouteIcon from '@mui/icons-material/Route';
 import axios from 'axios';
 import { apiUrl } from '../../conf/axios_instance';
@@ -27,6 +28,31 @@ const RegresosAdministracion = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
     const [embarqueRuta, setEmbarqueRuta] = useState(null);
+    const [imprimiendoId, setImprimiendoId] = useState(null);
+
+    const imprimirAsignacion = async (embarque) => {
+        if (!embarque?.id) return;
+        setImprimiendoId(embarque.id);
+        try {
+            const url = `${apiUrl.url}embarques/reporte_asignacion`;
+            const response = await axios.get(url, {
+                params: { embarqueId: embarque.id },
+                headers: { Authorization: `Bearer ${auth.access}` },
+                responseType: 'blob',
+            });
+            const archivo = new Blob([response.data], { type: 'application/pdf' });
+            const urlArchivo = URL.createObjectURL(archivo);
+            window.open(urlArchivo);
+        } catch (err) {
+            if (err.response?.status === 401) {
+                navigate('/login', { replace: true });
+                return;
+            }
+            setError('No se pudo imprimir la asignación');
+        } finally {
+            setImprimiendoId(null);
+        }
+    };
 
     const sucursales = useMemo(() => sucursalesEnDatos(datos), [datos]);
     const visibles = useMemo(
@@ -59,23 +85,42 @@ const RegresosAdministracion = () => {
             {
                 id: 'ruta',
                 header: '',
-                size: 64,
+                size: 104,
                 enableSorting: false,
                 Cell: ({ row }) => (
-                    <Tooltip title="Ver ruta, arribo y recepción">
-                        <IconButton
-                            size="small"
-                            color="primary"
-                            aria-label="Ver ruta"
-                            onClick={() => setEmbarqueRuta(row.original)}
-                        >
-                            <RouteIcon fontSize="small" />
-                        </IconButton>
-                    </Tooltip>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
+                        <Tooltip title="Imprimir asignación">
+                            <span>
+                                <IconButton
+                                    size="small"
+                                    color="secondary"
+                                    aria-label="Imprimir asignación"
+                                    disabled={imprimiendoId === row.original.id}
+                                    onClick={() => imprimirAsignacion(row.original)}
+                                >
+                                    {imprimiendoId === row.original.id ? (
+                                        <CircularProgress size={16} />
+                                    ) : (
+                                        <PrintIcon fontSize="small" />
+                                    )}
+                                </IconButton>
+                            </span>
+                        </Tooltip>
+                        <Tooltip title="Ver ruta, arribo y recepción">
+                            <IconButton
+                                size="small"
+                                color="primary"
+                                aria-label="Ver ruta"
+                                onClick={() => setEmbarqueRuta(row.original)}
+                            >
+                                <RouteIcon fontSize="small" />
+                            </IconButton>
+                        </Tooltip>
+                    </Box>
                 ),
             },
         ],
-        []
+        [imprimiendoId]
     );
 
     const getData = async () => {
