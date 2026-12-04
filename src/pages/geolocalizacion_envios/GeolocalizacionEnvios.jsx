@@ -141,8 +141,8 @@ const PANELES_DERECHO_NAV = [
     { id: PANEL_REGRESOS, title: 'Regresos', Icon: FlightLandIcon },
 ];
 
-const PanelDerechoNav = ({ panelActivo, onCambiarPanel }) => (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
+const PanelDerechoNav = ({ panelActivo, onCambiarPanel, className }) => (
+    <Box className={className} sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
         {PANELES_DERECHO_NAV.map(({ id, title, Icon }) => (
             <Tooltip key={id} title={title}>
                 <IconButton
@@ -167,7 +167,7 @@ const PANELES_IZQUIERDO_NAV = [
 ];
 
 const PanelIzquierdoNav = ({ panelActivo, onCambiarPanel }) => (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
+    <Box className="envios-panel-acciones" sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
         {PANELES_IZQUIERDO_NAV.map(({ id, title, Icon }) => (
             <Tooltip key={id} title={title}>
                 <IconButton
@@ -1817,7 +1817,33 @@ const GeolocalizacionEnvios = () => {
             // En modo normal el layout ya aporta padding; en fullscreen lo aplicamos aquí.
             p: isFullscreen ? PANEL_GAP : 0,
             gap: PANEL_GAP,
-            boxSizing: 'border-box'
+            boxSizing: 'border-box',
+            containerType: 'inline-size',
+            containerName: 'envios',
+            '@container envios (max-width: 1200px)': {
+                '& .envios-panel-header': {
+                    flexWrap: 'wrap',
+                    rowGap: 0.5,
+                    alignItems: 'center',
+                },
+                '& .envios-panel-cabecera': {
+                    p: 1.25,
+                },
+                '& .envios-panel-acciones': {
+                    flex: '0 0 auto',
+                    marginLeft: 'auto',
+                    maxWidth: '100%',
+                    justifyContent: 'flex-end',
+                },
+                '& .envios-panel-titulo': {
+                    fontSize: '1rem',
+                    lineHeight: 1.25,
+                },
+                '& .envios-barra-acciones': {
+                    gap: 1,
+                    px: 0.5,
+                },
+            },
         }}
     >
         <Paper sx={{ 
@@ -1907,9 +1933,9 @@ const GeolocalizacionEnvios = () => {
                         <Box sx={getPanelSlotSx(PANEL_ENVIOS, panelIzquierdo)} aria-hidden={panelIzquierdo !== PANEL_ENVIOS}>
                         <Box sx={{ width: '100%', height: '100%', boxSizing: 'border-box' }}>
                             <Paper elevation={0} sx={panelPaperSx}>
-                                <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
-                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <Typography variant="h6" component="h2">
+                                <Box className="envios-panel-cabecera" sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
+                                    <Box className="envios-panel-header" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <Typography className="envios-panel-titulo" variant="h6" component="h2">
                                             Envíos ({filtroEnvios ? `${enviosFiltrados.length}/${envios.length}` : envios.length})
                                         </Typography>
                                         <PanelIzquierdoNav panelActivo={panelIzquierdo} onCambiarPanel={irPanelIzquierdo} />
@@ -2006,9 +2032,9 @@ const GeolocalizacionEnvios = () => {
                         <Box sx={getPanelSlotSx(PANEL_ENVIOS_REASIGNADOS, panelIzquierdo)} aria-hidden={panelIzquierdo !== PANEL_ENVIOS_REASIGNADOS}>
                         <Box sx={{ width: '100%', height: '100%', boxSizing: 'border-box' }}>
                             <Paper elevation={0} sx={panelPaperSx}>
-                                <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
-                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <Typography variant="h6" component="h2">
+                                <Box className="envios-panel-cabecera" sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
+                                    <Box className="envios-panel-header" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <Typography className="envios-panel-titulo" variant="h6" component="h2">
                                             Reasignados ({filtroEnviosReasignados ? `${enviosReasignadosFiltrados.length}/${enviosReasignados.length}` : enviosReasignados.length})
                                         </Typography>
                                         <PanelIzquierdoNav panelActivo={panelIzquierdo} onCambiarPanel={irPanelIzquierdo} />
@@ -2104,9 +2130,9 @@ const GeolocalizacionEnvios = () => {
                         <Box sx={getPanelSlotSx(PANEL_ENVIOS_HIJOS_REASIGNADOS, panelIzquierdo)} aria-hidden={panelIzquierdo !== PANEL_ENVIOS_HIJOS_REASIGNADOS}>
                         <Box sx={{ width: '100%', height: '100%', boxSizing: 'border-box' }}>
                             <Paper elevation={0} sx={panelPaperSx}>
-                                <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
-                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <Typography variant="h6" component="h2">
+                                <Box className="envios-panel-cabecera" sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
+                                    <Box className="envios-panel-header" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <Typography className="envios-panel-titulo" variant="h6" component="h2">
                                             Enviados ({filtroEnviosHijosReasignados ? `${enviosHijosReasignadosFiltrados.length}/${enviosHijosReasignados.length}` : enviosHijosReasignados.length})
                                         </Typography>
                                         <PanelIzquierdoNav panelActivo={panelIzquierdo} onCambiarPanel={irPanelIzquierdo} />
@@ -2243,6 +2269,7 @@ const GeolocalizacionEnvios = () => {
                         }}
                     >
                         <Box
+                            className="envios-barra-acciones"
                             sx={{
                                 p: 1,
                                 height: '100%',
@@ -2359,11 +2386,11 @@ const GeolocalizacionEnvios = () => {
                         <Box sx={getPanelSlotSx(PANEL_EMBARQUES, panelDerecho)} aria-hidden={panelDerecho !== PANEL_EMBARQUES}>
                         <Box sx={{ width: '100%', height: '100%', boxSizing: 'border-box' }}>
                         <Paper elevation={0} sx={panelPaperSx}>
-                            <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <Typography variant="h6" component="h2">
+                            <Box className="envios-panel-header envios-panel-cabecera" sx={{ p: 2, borderBottom: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <Typography className="envios-panel-titulo" variant="h6" component="h2">
                                     Embarques ({embarques.length})
                                 </Typography>
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                <Box className="envios-panel-acciones" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                                     <Tooltip title="Crear nuevo embarque">
                                         <IconButton
                                             size="medium"
@@ -2493,11 +2520,11 @@ const GeolocalizacionEnvios = () => {
                         <Box sx={getPanelSlotSx(PANEL_TRANSITO, panelDerecho)} aria-hidden={panelDerecho !== PANEL_TRANSITO}>
                         <Box sx={{ width: '100%', height: '100%', boxSizing: 'border-box' }}>
                         <Paper elevation={0} sx={panelPaperSx}>
-                            <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <Typography variant="h6" component="h2">
+                            <Box className="envios-panel-header envios-panel-cabecera" sx={{ p: 2, borderBottom: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <Typography className="envios-panel-titulo" variant="h6" component="h2">
                                     Tránsito ({embarquesTransito.length})
                                 </Typography>
-                                <PanelDerechoNav panelActivo={panelDerecho} onCambiarPanel={irPanelDerecho} />
+                                <PanelDerechoNav className="envios-panel-acciones" panelActivo={panelDerecho} onCambiarPanel={irPanelDerecho} />
                             </Box>
                             <Box sx={{ flex: 1, overflow: 'auto' }}>
                                 {loadingTransito ? (
@@ -2599,11 +2626,11 @@ const GeolocalizacionEnvios = () => {
                         <Box sx={getPanelSlotSx(PANEL_REGRESOS, panelDerecho)} aria-hidden={panelDerecho !== PANEL_REGRESOS}>
                         <Box sx={{ width: '100%', height: '100%', boxSizing: 'border-box' }}>
                         <Paper elevation={0} sx={panelPaperSx}>
-                            <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <Typography variant="h6" component="h2">
+                            <Box className="envios-panel-header envios-panel-cabecera" sx={{ p: 2, borderBottom: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <Typography className="envios-panel-titulo" variant="h6" component="h2">
                                     Regresos ({embarquesRegresos.length})
                                 </Typography>
-                                <PanelDerechoNav panelActivo={panelDerecho} onCambiarPanel={irPanelDerecho} />
+                                <PanelDerechoNav className="envios-panel-acciones" panelActivo={panelDerecho} onCambiarPanel={irPanelDerecho} />
                             </Box>
                             <Box sx={{ flex: 1, overflow: 'auto' }}>
                                 {loadingRegresos ? (

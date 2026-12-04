@@ -83,7 +83,7 @@ const Administracion = () => {
                     </IconButton>
                 </Tooltip>
             </Box>
-            <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', p: 1 }}>
+            <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', p: 1, display: 'flex', flexDirection: 'column' }}>
                 {pestana === 0 && <TableroAdministracion />}
                 {pestana === 1 && <AsignacionAdministracion />}
                 {pestana === 2 && <TransitoAdministracion />}

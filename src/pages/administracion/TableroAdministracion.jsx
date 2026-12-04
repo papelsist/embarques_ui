@@ -116,7 +116,8 @@ const ImporteUnaLinea = ({ children }) => {
         if (!nodo) return undefined;
 
         const ajustar = () => {
-            let tamano = TAMANO_IMPORTE;
+            const maximoLeido = parseFloat(getComputedStyle(nodo).getPropertyValue('--importe-max'));
+            let tamano = Number.isFinite(maximoLeido) && maximoLeido > 0 ? maximoLeido : TAMANO_IMPORTE;
             nodo.style.fontSize = `${tamano}px`;
             while (nodo.scrollWidth > nodo.clientWidth && tamano > TAMANO_IMPORTE_MIN) {
                 tamano -= 0.5;
@@ -133,6 +134,7 @@ const ImporteUnaLinea = ({ children }) => {
     return (
         <Typography
             ref={ref}
+            className="tablero-tarjeta-importe"
             sx={{
                 mt: 0.25,
                 fontWeight: 700,
@@ -148,10 +150,11 @@ const ImporteUnaLinea = ({ children }) => {
     );
 };
 
-const Tarjeta = React.forwardRef(({ titulo, valor, detalle, icon: Icon, tono, deshabilitada = false, onClick, ...props }, ref) => (
+const Tarjeta = React.forwardRef(({ titulo, valor, detalle, icon: Icon, tono, deshabilitada = false, onClick, className, ...props }, ref) => (
     <Paper
         {...props}
         ref={ref}
+        className={['tablero-tarjeta', className].filter(Boolean).join(' ')}
         elevation={0}
         onClick={onClick}
         role={onClick ? 'button' : undefined}
@@ -180,6 +183,33 @@ const Tarjeta = React.forwardRef(({ titulo, valor, detalle, icon: Icon, tono, de
             color: deshabilitada ? 'text.disabled' : 'text.primary',
             textAlign: 'left',
             font: 'inherit',
+            '@container tablero-metricas (max-width: 1140px)': {
+                p: 0.75,
+                minWidth: 0,
+                flex: '1 1 0',
+                gap: 0.75,
+                '--importe-max': '15px',
+                '& .tablero-tarjeta-icono': {
+                    width: 26,
+                    height: 26,
+                    borderRadius: 1,
+                },
+                '& .tablero-tarjeta-titulo': {
+                    display: 'block',
+                    fontSize: '0.62rem',
+                    letterSpacing: 0.15,
+                    lineHeight: 1.15,
+                },
+                '& .tablero-tarjeta-detalle': {
+                    fontSize: '0.62rem',
+                    lineHeight: 1.15,
+                    display: 'block',
+                },
+                '& .tablero-tarjeta-importe': {
+                    mt: 0.125,
+                    lineHeight: 1.15,
+                },
+            },
             ...(onClick && {
                 cursor: 'pointer',
                 transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
@@ -192,6 +222,7 @@ const Tarjeta = React.forwardRef(({ titulo, valor, detalle, icon: Icon, tono, de
         }}
     >
         <Box
+            className="tablero-tarjeta-icono"
             sx={{
                 width: 40,
                 height: 40,
@@ -212,6 +243,7 @@ const Tarjeta = React.forwardRef(({ titulo, valor, detalle, icon: Icon, tono, de
         </Box>
         <Box sx={{ minWidth: 0, flex: 1 }}>
             <Typography
+                className="tablero-tarjeta-titulo"
                 variant="caption"
                 color={deshabilitada ? 'text.disabled' : 'text.secondary'}
                 sx={{ fontWeight: 700, letterSpacing: 0.4, textTransform: 'uppercase' }}
@@ -219,7 +251,11 @@ const Tarjeta = React.forwardRef(({ titulo, valor, detalle, icon: Icon, tono, de
                 {titulo}
             </Typography>
             <ImporteUnaLinea>{valor}</ImporteUnaLinea>
-            <Typography variant="caption" color={deshabilitada ? 'text.disabled' : 'text.secondary'}>
+            <Typography
+                className="tablero-tarjeta-detalle"
+                variant="caption"
+                color={deshabilitada ? 'text.disabled' : 'text.secondary'}
+            >
                 {detalle}
             </Typography>
         </Box>
@@ -406,8 +442,11 @@ const TableroAdministracion = () => {
     const [desglose, setDesglose] = useState(null);
     const [embarqueRuta, setEmbarqueRuta] = useState(null);
     const [imprimiendoId, setImprimiendoId] = useState(null);
+    const [imprimiendoOperadorId, setImprimiendoOperadorId] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
+    const [tablaCompacta, setTablaCompacta] = useState(() => typeof window !== 'undefined' && window.innerWidth < 1500);
+    const tablaRef = useRef(null);
 
     const imprimirAsignacion = async (embarque) => {
         if (!embarque?.id) return;
@@ -430,6 +469,34 @@ const TableroAdministracion = () => {
             setError('No se pudo imprimir la asignación');
         } finally {
             setImprimiendoId(null);
+        }
+    };
+
+    const imprimirPeriodoChofer = async (fila) => {
+        if (!fila?.operador_id) return;
+        setImprimiendoOperadorId(fila.operador_id);
+        try {
+            const url = `${apiUrl.url}embarques/reporte_embarques_chofer_periodo/`;
+            const response = await axios.get(url, {
+                params: {
+                    operador_id: fila.operador_id,
+                    fecha_inicial: periodo.fecha_inicial,
+                    fecha_final: periodo.fecha_final,
+                },
+                headers: { Authorization: `Bearer ${auth.access}` },
+                responseType: 'blob',
+            });
+            const archivo = new Blob([response.data], { type: 'application/pdf' });
+            const urlArchivo = URL.createObjectURL(archivo);
+            window.open(urlArchivo);
+        } catch (err) {
+            if (err.response?.status === 401) {
+                navigate('/login', { replace: true });
+                return;
+            }
+            setError('No se pudo imprimir el reporte del chofer');
+        } finally {
+            setImprimiendoOperadorId(null);
         }
     };
 
@@ -468,7 +535,8 @@ const TableroAdministracion = () => {
         visibles.forEach((item) => {
             const nombre = item.operador_nombre || 'Sin operador';
             const actual = grupos.get(nombre) || {
-                id: `chofer-${nombre}`,
+                id: `chofer-${item.operador_id || nombre}`,
+                operador_id: item.operador_id ?? null,
                 operador_nombre: nombre,
                 sucursales: new Set(),
                 estados: new Set(),
@@ -490,6 +558,7 @@ const TableroAdministracion = () => {
                 const estadosGrupo = [...grupo.estados];
                 return {
                     id: grupo.id,
+                    operador_id: grupo.operador_id,
                     operador_nombre: grupo.operador_nombre,
                     documento: grupo.embarques,
                     sucursal_nombre: sucursalesGrupo.length === 1 ? sucursalesGrupo[0] : sucursalesGrupo.join(', '),
@@ -560,7 +629,11 @@ const TableroAdministracion = () => {
     }, [visibles]);
 
     const columns = useMemo(
-        () => [
+        () => {
+            const ancho = tablaCompacta
+                ? { operador: 190, sucursal: 150, estado: 124, tiempo: 112, valor: 124, participacionValor: 168, kilos: 100, participacion: 118, ruta: 96 }
+                : { operador: 260, sucursal: 180, estado: 140, tiempo: 130, valor: 140, participacionValor: 210, kilos: 120, participacion: 150, ruta: 104 };
+            return [
             { accessorKey: 'documento', header: 'Embarque', size: 110 },
             {
                 accessorKey: 'fecha',
@@ -573,25 +646,25 @@ const TableroAdministracion = () => {
                     return anio && mes && dia ? `${dia}/${mes}/${anio}` : valor;
                 },
             },
-            { accessorKey: 'operador_nombre', header: 'Operador', size: 260 },
-            { accessorKey: 'sucursal_nombre', header: 'Sucursal', size: 180 },
+            { accessorKey: 'operador_nombre', header: 'Operador', size: ancho.operador },
+            { accessorKey: 'sucursal_nombre', header: 'Sucursal', size: ancho.sucursal },
             {
                 accessorKey: 'estado',
                 header: 'Estado',
-                size: 140,
+                size: ancho.estado,
                 Cell: ({ cell }) => <CeldaEstado valor={cell.getValue()} />,
             },
             {
                 id: 'tiempo',
                 header: 'Tiempo',
-                size: 130,
+                size: ancho.tiempo,
                 accessorFn: (row) => duracionMs(row) ?? -1,
                 Cell: ({ row }) => formatDuracion(duracionMs(row.original)),
             },
             {
                 id: 'valor',
                 header: 'Valor',
-                size: 140,
+                size: ancho.valor,
                 accessorFn: (row) => Number(row.valor || 0),
                 Cell: ({ cell }) => formatMoneda(cell.getValue()),
                 ...alinearDerecha,
@@ -599,14 +672,14 @@ const TableroAdministracion = () => {
             {
                 id: 'participacionValor',
                 header: 'Participación valor',
-                size: 210,
+                size: ancho.participacionValor,
                 accessorFn: (row) => Number(row.participacionValor || 0),
                 Cell: ({ cell }) => <CeldaParticipacion valor={cell.getValue()} />,
             },
             {
                 id: 'kilos',
                 header: 'Kilos',
-                size: 120,
+                size: ancho.kilos,
                 accessorFn: (row) => Number(row.kilos || 0),
                 Cell: ({ cell }) => formatNumero(cell.getValue()),
                 ...alinearDerecha,
@@ -614,15 +687,40 @@ const TableroAdministracion = () => {
             {
                 id: 'participacion',
                 header: 'Participación kilos',
-                size: 150,
+                size: ancho.participacion,
                 accessorFn: (row) => Number(row.participacion || 0),
                 Cell: ({ cell }) => <CeldaParticipacion valor={cell.getValue()} conGrafica={false} />,
                 ...alinearDerecha,
             },
             {
+                id: 'imprimirPeriodo',
+                header: '',
+                size: 72,
+                enableSorting: false,
+                Cell: ({ row }) => (
+                    <Tooltip title="Imprimir embarques del periodo">
+                        <span>
+                            <IconButton
+                                size="small"
+                                color="secondary"
+                                aria-label="Imprimir embarques del periodo"
+                                disabled={!row.original.operador_id || imprimiendoOperadorId === row.original.operador_id}
+                                onClick={() => imprimirPeriodoChofer(row.original)}
+                            >
+                                {imprimiendoOperadorId === row.original.operador_id ? (
+                                    <CircularProgress size={16} />
+                                ) : (
+                                    <PrintIcon fontSize="small" />
+                                )}
+                            </IconButton>
+                        </span>
+                    </Tooltip>
+                ),
+            },
+            {
                 id: 'ruta',
                 header: '',
-                size: 104,
+                size: ancho.ruta,
                 enableSorting: false,
                 Cell: ({ row }) => (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
@@ -658,9 +756,11 @@ const TableroAdministracion = () => {
             },
         ].filter((columna) => {
             const clave = columna.id || columna.accessorKey;
+            if (clave === 'imprimirPeriodo') return agruparPorChofer;
             return !agruparPorChofer || !['fecha', 'estado', 'tiempo', 'ruta'].includes(clave);
-        }),
-        [agruparPorChofer, imprimiendoId]
+        });
+        },
+        [agruparPorChofer, imprimiendoId, imprimiendoOperadorId, periodo.fecha_inicial, periodo.fecha_final, tablaCompacta]
     );
 
     const getData = async () => {
@@ -689,6 +789,16 @@ const TableroAdministracion = () => {
     }, [periodo.fecha_inicial, periodo.fecha_final]);
 
     useEffect(() => {
+        const nodo = tablaRef.current;
+        if (!nodo) return undefined;
+        const medir = () => setTablaCompacta(nodo.clientWidth < 1140);
+        medir();
+        const observador = new ResizeObserver(medir);
+        observador.observe(nodo);
+        return () => observador.disconnect();
+    }, [loading, datos.length]);
+
+    useEffect(() => {
         if (sucursal && !sucursales.includes(sucursal)) setSucursal('');
     }, [sucursal, sucursales]);
 
@@ -712,8 +822,9 @@ const TableroAdministracion = () => {
     }
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            {error && <Alert severity="error">{error}</Alert>}
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
+            {error && <Alert severity="error" sx={{ flexShrink: 0 }}>{error}</Alert>}
+            <Box sx={{ containerType: 'inline-size', containerName: 'tablero-filtros', flexShrink: 0 }}>
             <Paper
                 elevation={0}
                 sx={{
@@ -722,16 +833,46 @@ const TableroAdministracion = () => {
                     borderColor: 'divider',
                     borderRadius: 2,
                     bgcolor: 'grey.50',
+                    '@container tablero-filtros (max-width: 1140px)': {
+                        p: 1,
+                    },
                 }}
             >
-                <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
+                <Box
+                    sx={{
+                        display: 'flex',
+                        gap: 1.5,
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        '@container tablero-filtros (max-width: 1140px)': {
+                            gap: 1,
+                            flexWrap: 'nowrap',
+                            '& .tablero-filtro': { minWidth: 0 },
+                            '& .tablero-filtro-sucursal': { flex: '1.15 1 0' },
+                            '& .tablero-filtro-estado': { flex: '0.9 1 0' },
+                            '& .tablero-filtro-operador': { flex: '1.45 1 0' },
+                            '& .tablero-filtro-fecha': {
+                                flex: '1.05 1 0',
+                                '& .MuiInputBase-root': { minWidth: 0 },
+                                '& .MuiInputBase-input': { minWidth: 0 },
+                            },
+                            '& .tablero-filtro-agrupar': {
+                                ml: 0,
+                                flex: '0 0 auto',
+                                px: 1,
+                                whiteSpace: 'nowrap',
+                            },
+                        },
+                    }}
+                >
                     <FiltroSucursal
+                        className="tablero-filtro tablero-filtro-sucursal"
                         value={sucursal}
                         onChange={setSucursal}
                         sucursales={sucursales}
                         sx={{ bgcolor: 'background.paper' }}
                     />
-                    <FormControl size="small" sx={{ minWidth: 170, bgcolor: 'background.paper' }}>
+                    <FormControl size="small" className="tablero-filtro tablero-filtro-estado" sx={{ minWidth: 170, bgcolor: 'background.paper' }}>
                         <InputLabel id="filtro-estado-tablero" shrink>
                             Estado
                         </InputLabel>
@@ -755,6 +896,7 @@ const TableroAdministracion = () => {
                     <Autocomplete
                         size="small"
                         disableClearable
+                        className="tablero-filtro tablero-filtro-operador"
                         sx={{ minWidth: 240, flex: '1 1 220px', bgcolor: 'background.paper' }}
                         options={[OPERADOR_TODOS, ...operadores]}
                         value={operador || OPERADOR_TODOS}
@@ -763,6 +905,7 @@ const TableroAdministracion = () => {
                         noOptionsText="No hay operadores"
                     />
                     <TextField
+                        className="tablero-filtro tablero-filtro-fecha"
                         label="Inicio"
                         type="date"
                         size="small"
@@ -772,6 +915,7 @@ const TableroAdministracion = () => {
                         sx={{ bgcolor: 'background.paper' }}
                     />
                     <TextField
+                        className="tablero-filtro tablero-filtro-fecha"
                         label="Fin"
                         type="date"
                         size="small"
@@ -785,6 +929,7 @@ const TableroAdministracion = () => {
                         selected={agruparPorChofer}
                         onChange={() => setAgruparPorChofer((actual) => !actual)}
                         size="small"
+                        className="tablero-filtro tablero-filtro-agrupar"
                         aria-label="Agrupar por chofer"
                         sx={{
                             ml: { sm: 'auto' },
@@ -803,7 +948,19 @@ const TableroAdministracion = () => {
                     </ToggleButton>
                 </Box>
             </Paper>
-            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+            </Box>
+            <Box sx={{ containerType: 'inline-size', containerName: 'tablero-metricas', flexShrink: 0 }}>
+            <Box
+                sx={{
+                    display: 'flex',
+                    gap: 1.5,
+                    flexWrap: 'wrap',
+                    '@container tablero-metricas (max-width: 1140px)': {
+                        gap: 0.75,
+                        flexWrap: 'nowrap',
+                    },
+                }}
+            >
                 {agruparPorChofer ? (
                     <Tarjeta titulo="Asignación" valor="—" detalle="Embarques" icon={AssignmentOutlinedIcon} tono="warning" deshabilitada />
                 ) : (
@@ -835,6 +992,11 @@ const TableroAdministracion = () => {
                     <Tarjeta titulo="Tiempo promedio" valor={formatDuracion(totales.tiempoPromedio)} detalle="Regreso menos salida" icon={TimerOutlinedIcon} tono="neutral" onClick={() => setDesglose('tiempo')} />
                 </Tooltip>
             </Box>
+            </Box>
+            <Box
+                ref={tablaRef}
+                sx={{ containerType: 'inline-size', containerName: 'tablero-tabla', flex: 1, minHeight: 0, minWidth: 0, display: 'flex', flexDirection: 'column' }}
+            >
             <TablaEmbarquesAdministracion
                 titulo="Embarques"
                 contador={visibles.length}
@@ -844,13 +1006,14 @@ const TableroAdministracion = () => {
                 mostrarFiltro={false}
                 cargando={loading}
                 apariencia="panel"
+                llenarAlto
                 columnasFijas={
                     agruparPorChofer
                         ? ['documento', 'operador_nombre', 'sucursal_nombre']
                         : ['documento', 'fecha', 'operador_nombre', 'sucursal_nombre']
                 }
-                maxHeight="calc(100vh - 430px)"
             />
+            </Box>
             <DesgloseSucursalDialog tipo={desglose} filas={porSucursal} totales={totales} onClose={() => setDesglose(null)} />
             <RutaAsignacionDialog
                 embarque={embarqueRuta}

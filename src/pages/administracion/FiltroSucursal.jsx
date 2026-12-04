@@ -6,8 +6,8 @@ export const sucursalesEnDatos = (lista, campo = 'sucursal_nombre') =>
         a.localeCompare(b, 'es')
     );
 
-const FiltroSucursal = ({ value, onChange, sucursales, sx }) => (
-    <FormControl size="small" sx={{ minWidth: 220, ...sx }}>
+const FiltroSucursal = ({ value, onChange, sucursales, sx, className }) => (
+    <FormControl size="small" className={className} sx={{ minWidth: 220, ...sx }}>
         <InputLabel id="filtro-sucursal-admin" shrink>
             Sucursal
         </InputLabel>
